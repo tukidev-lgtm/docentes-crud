@@ -2,3 +2,4 @@ legacy/target/
 node_modules/
 vendor/
 .env
+docs/*.docx
