@@ -1,0 +1,41 @@
+services:
+  db:
+    image: mariadb:11.8
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_dev}
+      MARIADB_DATABASE: docentes_crud
+      MARIADB_USER: docentes_app
+      MARIADB_PASSWORD: ${DB_PASSWORD:-docentes_dev}
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./backend/database/data/Users.sql:/docker-entrypoint-initdb.d/01-Users.sql:ro
+      - ./backend/database/data/Allocations.sql:/docker-entrypoint-initdb.d/02-Allocations.sql:ro
+      - ./backend/database/data/Inasistencias.sql:/docker-entrypoint-initdb.d/03-Inasistencias.sql:ro
+      - ./docker/database/seed-desarrollo.sql:/docker-entrypoint-initdb.d/04-seed-desarrollo.sql:ro
+    ports:
+      - "127.0.0.1:3307:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: docentes_crud
+      DB_USER: docentes_app
+      DB_PASSWORD: ${DB_PASSWORD:-docentes_dev}
+    volumes:
+      - ./backend/api:/var/www/api:ro
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
